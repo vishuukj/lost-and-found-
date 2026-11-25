@@ -1,39 +1,51 @@
 import Link from 'next/link';
-import { ShieldCheck, Search, PlusCircle } from 'lucide-react';
+import { Compass, Plus } from 'lucide-react';
+import { auth } from '@/auth';
 import { AuthHeaderControls } from '@/components/auth/AuthHeaderControls';
+import { SlidingSidebar } from '@/components/layout/SlidingSidebar';
 
 export async function SiteHeader() {
-  return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/90 backdrop-blur">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <Link href="/" className="flex items-center space-x-3 group">
-          <div className="p-2 bg-indigo-600 rounded-lg text-white group-hover:bg-indigo-700 transition-colors">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="block text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
-              Lost &amp; Found India
-            </span>
-            <span className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400">
-              Nationwide Recovery Network
-            </span>
-          </div>
-        </Link>
+  const session = await auth();
+  const sidebarUser = session?.user
+    ? {
+        name: session.user.name,
+        email: session.user.email,
+        role: session.user.role,
+        provider: session.user.provider,
+      }
+    : null;
 
-        <nav aria-label="Primary navigation" className="flex items-center flex-wrap gap-2 sm:gap-3">
-          <Link
-            href="/items"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-          >
-            <Search className="w-3.5 h-3.5" />
-            <span>Search Items</span>
+  return (
+    <header className="sticky top-0 z-30 border-b border-stone-200 dark:border-stone-800 bg-[#faf9f6]/95 dark:bg-[#121210]/95 backdrop-blur">
+      {/* Subtle 2px heritage top accent bar */}
+      <div className="h-0.5 w-full bg-gradient-to-r from-clay-600 via-brand-900 to-teal-700" />
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <SlidingSidebar user={sidebarUser} />
+
+          <Link href="/" className="flex items-center gap-2.5 group min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-brand-900 dark:bg-stone-100 text-white dark:text-stone-950 flex items-center justify-center shadow-sm group-hover:bg-brand-800 dark:group-hover:bg-white transition-colors shrink-0">
+              <Compass className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-sm sm:text-base font-bold tracking-tight text-stone-900 dark:text-stone-50 leading-tight truncate">
+                Lost &amp; Found India
+              </span>
+              <span className="hidden sm:block text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                Verified Public Recovery Registry
+              </span>
+            </div>
           </Link>
+        </div>
+
+        <nav aria-label="Quick actions" className="flex items-center gap-2 shrink-0">
           <Link
             href="/report"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-900 hover:bg-brand-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-950 shadow-sm transition-colors"
           >
-            <PlusCircle className="w-3.5 h-3.5" />
-            <span>Report Item</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span className="hidden xs:inline sm:inline">Report</span>
           </Link>
           <AuthHeaderControls />
         </nav>

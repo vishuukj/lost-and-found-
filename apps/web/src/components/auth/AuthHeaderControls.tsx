@@ -20,7 +20,7 @@ export async function AuthHeaderControls() {
     return (
       <Link
         href="/login"
-        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors"
+        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-stone-800 dark:text-stone-100 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
       >
         <LogIn className="w-3.5 h-3.5" />
         <span>Sign In</span>
@@ -29,25 +29,25 @@ export async function AuthHeaderControls() {
   }
 
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-2">
       <Link
         href="/login"
-        className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors"
+        className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 transition-colors"
       >
         {session.user.image ? (
           <Image
             src={session.user.image}
             alt={session.user.name || 'User avatar'}
-            width={24}
-            height={24}
-            className="w-6 h-6 rounded-full object-cover"
+            width={22}
+            height={22}
+            className="w-5 h-5 rounded-full object-cover"
           />
         ) : (
-          <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center">
+          <span className="w-5 h-5 rounded-full bg-brand-900 dark:bg-stone-200 text-white dark:text-stone-900 text-[10px] font-bold flex items-center justify-center">
             {getInitials(session.user.name, session.user.email)}
           </span>
         )}
-        <span className="text-xs font-medium text-slate-800 dark:text-slate-100 max-w-[140px] truncate">
+        <span className="text-xs font-medium text-stone-800 dark:text-stone-100 max-w-[130px] truncate">
           {session.user.name || session.user.email}
         </span>
       </Link>
@@ -55,7 +55,7 @@ export async function AuthHeaderControls() {
       <form action={signOutUser}>
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-stone-700 dark:text-stone-200 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700 transition-colors"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>Sign Out</span>

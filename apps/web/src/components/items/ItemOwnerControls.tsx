@@ -70,16 +70,16 @@ export function ItemOwnerControls({ itemId, currentStatus }: ItemOwnerControlsPr
   }
 
   return (
-    <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
+    <div className="p-5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#191816] space-y-3">
       <div>
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">Manage Your Listing</h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Update the recovery status once the item is returned or remove the report.
+        <h3 className="text-sm font-bold text-stone-900 dark:text-white">Manage Your Listing</h3>
+        <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+          Update the recovery status once the item is returned or archive the report.
         </p>
       </div>
 
       {error && (
-        <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+        <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
           {error}
         </p>
       )}
@@ -90,7 +90,7 @@ export function ItemOwnerControls({ itemId, currentStatus }: ItemOwnerControlsPr
             type="button"
             disabled={busyAction !== null}
             onClick={() => updateStatus('RECOVERED')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white transition-colors"
           >
             {busyAction === 'RECOVERED' ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -106,7 +106,7 @@ export function ItemOwnerControls({ itemId, currentStatus }: ItemOwnerControlsPr
             type="button"
             disabled={busyAction !== null}
             onClick={() => updateStatus('CLOSED')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-60 text-slate-800 dark:text-slate-200 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 disabled:opacity-60 text-stone-800 dark:text-stone-200 transition-colors"
           >
             {busyAction === 'CLOSED' ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -122,7 +122,7 @@ export function ItemOwnerControls({ itemId, currentStatus }: ItemOwnerControlsPr
             type="button"
             disabled={busyAction !== null}
             onClick={() => updateStatus('OPEN')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950 dark:hover:bg-indigo-900 disabled:opacity-60 text-indigo-700 dark:text-indigo-300 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-brand-50 hover:bg-brand-100 dark:bg-stone-800 dark:hover:bg-stone-700 disabled:opacity-60 text-brand-900 dark:text-stone-100 transition-colors"
           >
             {busyAction === 'OPEN' ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -137,7 +137,7 @@ export function ItemOwnerControls({ itemId, currentStatus }: ItemOwnerControlsPr
           type="button"
           disabled={busyAction !== null}
           onClick={handleDelete}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-950 disabled:opacity-60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 transition-colors"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-red-50 hover:bg-red-100 dark:bg-red-950/50 dark:hover:bg-red-950 disabled:opacity-60 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-900 transition-colors"
         >
           {busyAction === 'DELETE' ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />

@@ -49,12 +49,12 @@ export function OAuthSignInButtons({ providers, callbackUrl }: OAuthSignInButton
       <form action={googleAction}>
         <button
           type="submit"
-          className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100 dark:border-slate-700 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+          className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 dark:bg-stone-900 dark:hover:bg-stone-800 dark:text-stone-100 dark:border-stone-700 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-900 dark:focus:ring-stone-400 focus:ring-offset-2 dark:focus:ring-offset-stone-950"
         >
           <GoogleIcon />
           <span>Continue with Google</span>
           {!googleConfigured && (
-            <span className="ml-auto text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+            <span className="ml-auto text-[11px] font-medium px-2 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300">
               Setup required
             </span>
           )}
@@ -64,12 +64,12 @@ export function OAuthSignInButtons({ providers, callbackUrl }: OAuthSignInButton
       <form action={facebookAction}>
         <button
           type="submit"
-          className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-[#1877F2] hover:bg-[#166FE5] text-white shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-[#1877F2] focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+          className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold bg-stone-900 hover:bg-stone-800 dark:bg-stone-800 dark:hover:bg-stone-700 text-white border border-stone-800 dark:border-stone-700 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-900 focus:ring-offset-2 dark:focus:ring-offset-stone-950"
         >
           <FacebookIcon />
           <span>Continue with Facebook</span>
           {!facebookConfigured && (
-            <span className="ml-auto text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/20 text-white">
+            <span className="ml-auto text-[11px] font-medium px-2 py-0.5 rounded bg-stone-700 text-stone-200">
               Setup required
             </span>
           )}

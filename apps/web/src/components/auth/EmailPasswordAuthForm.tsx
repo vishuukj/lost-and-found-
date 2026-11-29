@@ -293,7 +293,7 @@ export function EmailPasswordAuthForm({ callbackUrl }: EmailPasswordAuthFormProp
                 {registeredInfo.emailDelivered
                   ? 'We sent a 24-hour verification link to your inbox. Click it before signing in.'
                   : registeredInfo.devVerificationUrl
-                    ? 'Email delivery is not configured in local dev—click the verification link below to activate your account:'
+                    ? 'Click the verification button below to confirm your email and activate your account:'
                     : 'Configure RESEND_API_KEY and EMAIL_FROM in your deployment environment to deliver verification emails automatically.'}
               </p>
             </div>
@@ -306,7 +306,7 @@ export function EmailPasswordAuthForm({ callbackUrl }: EmailPasswordAuthFormProp
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white transition-colors"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Verify Email Now (Dev Link)</span>
+                <span>Verify Email &amp; Activate Account</span>
               </Link>
             </div>
           )}

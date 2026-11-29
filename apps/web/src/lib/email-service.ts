@@ -25,6 +25,14 @@ export function getAppBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   if (configured) {
     return configured.replace(/\/+$/, '');
   }
+  const vercelProdUrl = env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProdUrl) {
+    return `https://${vercelProdUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`;
+  }
+  const vercelUrl = env.VERCEL_URL?.trim();
+  if (vercelUrl) {
+    return `https://${vercelUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`;
+  }
   return 'http://localhost:3000';
 }
 

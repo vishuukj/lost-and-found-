@@ -55,7 +55,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     Promise.resolve(getOAuthProviderStatuses()),
   ]);
 
-  const errorMessage = getAuthErrorMessage(params.error);
+  const hasConfiguredOAuth = providers.some((p) => p.configured);
+  const errorMessage =
+    params.error === 'ProviderNotConfigured' && !hasConfiguredOAuth
+      ? null
+      : getAuthErrorMessage(params.error);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -172,15 +176,19 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               <>
                 <EmailPasswordAuthForm callbackUrl={params.callbackUrl} />
 
-                <div className="relative flex items-center py-1">
-                  <div className="flex-grow border-t border-stone-200 dark:border-stone-800" />
-                  <span className="mx-3 text-[11px] font-medium uppercase tracking-wider text-stone-400">
-                    or continue with
-                  </span>
-                  <div className="flex-grow border-t border-stone-200 dark:border-stone-800" />
-                </div>
+                {hasConfiguredOAuth && (
+                  <>
+                    <div className="relative flex items-center py-1">
+                      <div className="flex-grow border-t border-stone-200 dark:border-stone-800" />
+                      <span className="mx-3 text-[11px] font-medium uppercase tracking-wider text-stone-400">
+                        or continue with
+                      </span>
+                      <div className="flex-grow border-t border-stone-200 dark:border-stone-800" />
+                    </div>
 
-                <OAuthSignInButtons providers={providers} callbackUrl={params.callbackUrl} />
+                    <OAuthSignInButtons providers={providers} callbackUrl={params.callbackUrl} />
+                  </>
+                )}
 
                 <div className="pt-4 border-t border-stone-200 dark:border-stone-800 flex items-start gap-2.5 text-xs text-stone-500 dark:text-stone-400">
                   <Lock className="w-4 h-4 shrink-0 text-teal-700 dark:text-teal-400 mt-0.5" />

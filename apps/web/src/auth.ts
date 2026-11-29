@@ -35,32 +35,38 @@ class DatabaseUnavailableAuthError extends CredentialsSignin {
   code = 'DatabaseUnavailable';
 }
 
-const oauthConfig = getOAuthProvidersConfig();
 const SESSION_REVALIDATION_INTERVAL_MS = 5 * 60 * 1000;
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
-  secret: getAuthSecret(),
-  trustHost: true,
-  session: {
-    strategy: 'jwt',
-    maxAge: 7 * 24 * 60 * 60, // 7 days
-  },
-  pages: {
-    signIn: '/login',
-    error: '/login',
-  },
-  providers: [
-    Google({
-      clientId: oauthConfig.google.clientId,
-      clientSecret: oauthConfig.google.clientSecret,
-      authorization: {
-        params: {
-          prompt: 'select_account',
-          response_type: 'code',
-        },
-      },
-    }),
-    Credentials({
+export const { handlers, auth, signIn, signOut } = NextAuth(() => {
+  const oauthConfig = getOAuthProvidersConfig();
+
+  return {
+    secret: getAuthSecret(),
+    trustHost: true,
+    session: {
+      strategy: 'jwt',
+      maxAge: 7 * 24 * 60 * 60, // 7 days
+    },
+    pages: {
+      signIn: '/login',
+      error: '/login',
+    },
+    providers: [
+      ...(oauthConfig.google.configured
+        ? [
+            Google({
+              clientId: oauthConfig.google.clientId,
+              clientSecret: oauthConfig.google.clientSecret,
+              authorization: {
+                params: {
+                  prompt: 'select_account',
+                  response_type: 'code',
+                },
+              },
+            }),
+          ]
+        : []),
+      Credentials({
       id: 'credentials',
       name: 'Email and Password',
       credentials: {
@@ -217,4 +223,5 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
     },
   },
+  };
 });

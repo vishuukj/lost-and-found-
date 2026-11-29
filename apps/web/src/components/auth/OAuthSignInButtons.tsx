@@ -31,6 +31,10 @@ function GoogleIcon() {
 
 export function OAuthSignInButtons({ providers, callbackUrl }: OAuthSignInButtonsProps) {
   const googleConfigured = providers.find((p) => p.id === 'google')?.configured ?? false;
+  if (!googleConfigured) {
+    return null;
+  }
+
   const googleAction = signInWithProvider.bind(null, 'google', callbackUrl);
 
   return (
@@ -41,11 +45,6 @@ export function OAuthSignInButtons({ providers, callbackUrl }: OAuthSignInButton
       >
         <GoogleIcon />
         <span>Continue with Google</span>
-        {!googleConfigured && (
-          <span className="ml-auto text-[11px] font-medium px-2 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300">
-            Setup required
-          </span>
-        )}
       </button>
     </form>
   );

@@ -164,7 +164,7 @@ export async function registerWithEmailPassword(
       },
     });
 
-    const { verificationUrl } = await issueEmailVerificationToken(createdUser.id);
+    const { rawToken, verificationUrl } = await issueEmailVerificationToken(createdUser.id);
     const delivery = await sendVerificationEmail({
       to: createdUser.email,
       fullName: createdUser.fullName,
@@ -182,14 +182,16 @@ export async function registerWithEmailPassword(
       },
     });
 
-    const includeDevLink = process.env.NODE_ENV !== 'production' && !delivery.delivered;
+    const includeDirectLink =
+      !delivery.delivered &&
+      (process.env.NODE_ENV !== 'production' || delivery.provider === 'unconfigured');
 
     return {
       userId: createdUser.id,
       email: createdUser.email,
       requiresEmailVerification: true,
       emailDelivered: delivery.delivered,
-      ...(includeDevLink ? { devVerificationUrl: verificationUrl } : {}),
+      ...(includeDirectLink ? { devVerificationUrl: `/verify-email?token=${rawToken}` } : {}),
     };
   } catch (error: unknown) {
     if (error instanceof AuthEmailAlreadyExistsError) {

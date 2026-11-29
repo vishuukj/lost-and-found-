@@ -86,7 +86,7 @@ export default async function ItemDetailPage({ params, searchParams }: ItemDetai
           </div>
         )}
 
-        <article className="p-6 sm:p-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#191816] shadow-sm space-y-6">
+        <article className="p-6 sm:p-8 rounded-xl border border-stone-200/80 dark:border-stone-800/80 bg-white/85 dark:bg-[#191816]/85 backdrop-blur-md shadow-sm space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center flex-wrap gap-2">
               <span
@@ -212,7 +212,7 @@ export default async function ItemDetailPage({ params, searchParams }: ItemDetai
         {item.canManage ? (
           <ItemOwnerControls itemId={item.id} currentStatus={item.status} />
         ) : (
-          <div className="p-6 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#191816] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-6 rounded-xl border border-stone-200/80 dark:border-stone-800/80 bg-white/85 dark:bg-[#191816]/85 backdrop-blur-md shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <ShieldCheck className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
               <div>

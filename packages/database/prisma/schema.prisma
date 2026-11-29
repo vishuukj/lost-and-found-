@@ -98,7 +98,6 @@ enum ModerationStatus {
 
 enum OAuthProvider {
   GOOGLE
-  FACEBOOK
 }
 
 // 1. User Entity
@@ -116,19 +115,20 @@ model User {
   updatedAt       DateTime            @updatedAt
   deletedAt       DateTime?
 
-  sessions        Session[]
-  oauthAccounts   OAuthAccount[]
-  memberships     InstitutionMember[]
-  reportedItems   Item[]              @relation("ReportedByUser")
-  claims          Claim[]
-  notifications   Notification[]
-  auditLogs       AuditLog[]
-  moderationCases ModerationCase[]    @relation("ReportedByUserModeration")
+  sessions                Session[]
+  oauthAccounts           OAuthAccount[]
+  emailVerificationTokens EmailVerificationToken[]
+  memberships             InstitutionMember[]
+  reportedItems           Item[]              @relation("ReportedByUser")
+  claims                  Claim[]
+  notifications           Notification[]
+  auditLogs               AuditLog[]
+  moderationCases         ModerationCase[]    @relation("ReportedByUserModeration")
 
   @@index([role])
 }
 
-// 1b. OAuthAccount Entity (Google / Facebook external identity links)
+// 1b. OAuthAccount Entity (Google external identity links)
 model OAuthAccount {
   id                String        @id @default(auto()) @map("_id") @db.ObjectId
   userId            String        @db.ObjectId
@@ -146,6 +146,21 @@ model OAuthAccount {
 
   @@unique([provider, providerAccountId])
   @@index([userId])
+}
+
+// 1c. EmailVerificationToken Entity (hashed single-use email verification tokens)
+model EmailVerificationToken {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String    @db.ObjectId
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 // 2. Session Entity

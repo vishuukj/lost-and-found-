@@ -1,5 +1,5 @@
 import type { DefaultSession } from 'next-auth';
-import type { OAuthProviderId, UserRole } from '@lost-found/shared';
+import type { AuthProviderId, UserRole } from '@lost-found/shared';
 import 'next-auth/jwt';
 
 declare module 'next-auth' {
@@ -7,13 +7,13 @@ declare module 'next-auth' {
     user: {
       id: string;
       role: UserRole;
-      provider?: OAuthProviderId;
+      provider?: AuthProviderId;
     } & DefaultSession['user'];
   }
 
   interface User {
     role?: UserRole;
-    provider?: OAuthProviderId;
+    provider?: AuthProviderId;
   }
 }
 
@@ -21,7 +21,7 @@ declare module 'next-auth/jwt' {
   interface JWT {
     id?: string;
     role?: UserRole;
-    provider?: OAuthProviderId;
+    provider?: AuthProviderId;
     lastCheckedAt?: number;
   }
 }

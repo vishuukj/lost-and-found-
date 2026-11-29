@@ -1,15 +1,39 @@
-import NextAuth from 'next-auth';
+import NextAuth, { CredentialsSignin } from 'next-auth';
+import Credentials from 'next-auth/providers/credentials';
 import Google from 'next-auth/providers/google';
-import Facebook from 'next-auth/providers/facebook';
-import { OAuthProviderIdSchema, type OAuthProviderId, type UserRole } from '@lost-found/shared';
+import {
+  AuthProviderIdSchema,
+  OAuthProviderIdSchema,
+  type OAuthProviderId,
+  type UserRole,
+} from '@lost-found/shared';
 import { getAuthSecret, getOAuthProvidersConfig } from '@/lib/auth-providers';
 import {
   AuthAccountDisabledError,
   AuthAccountLinkingRequiredError,
+  AuthEmailNotVerifiedError,
+  AuthInvalidCredentialsError,
+  authenticateWithEmailPassword,
   getActiveUserSessionState,
   recordUserLogout,
   syncOAuthUser,
 } from '@/lib/auth-service';
+
+class InvalidCredentialsAuthError extends CredentialsSignin {
+  code = 'InvalidCredentials';
+}
+
+class EmailNotVerifiedAuthError extends CredentialsSignin {
+  code = 'EmailNotVerified';
+}
+
+class AccountDisabledAuthError extends CredentialsSignin {
+  code = 'AccountDisabled';
+}
+
+class DatabaseUnavailableAuthError extends CredentialsSignin {
+  code = 'DatabaseUnavailable';
+}
 
 const oauthConfig = getOAuthProvidersConfig();
 const SESSION_REVALIDATION_INTERVAL_MS = 5 * 60 * 1000;
@@ -36,15 +60,51 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         },
       },
     }),
-    Facebook({
-      clientId: oauthConfig.facebook.clientId,
-      clientSecret: oauthConfig.facebook.clientSecret,
+    Credentials({
+      id: 'credentials',
+      name: 'Email and Password',
+      credentials: {
+        email: { label: 'Email', type: 'email' },
+        password: { label: 'Password', type: 'password' },
+      },
+      async authorize(credentials) {
+        try {
+          const user = await authenticateWithEmailPassword({
+            email: typeof credentials?.email === 'string' ? credentials.email : '',
+            password: typeof credentials?.password === 'string' ? credentials.password : '',
+          });
+
+          return {
+            id: user.id,
+            name: user.fullName,
+            email: user.email,
+            image: user.avatarUrl ?? null,
+            role: user.role,
+            provider: 'credentials',
+          };
+        } catch (error: unknown) {
+          if (error instanceof AuthEmailNotVerifiedError) {
+            throw new EmailNotVerifiedAuthError();
+          }
+          if (error instanceof AuthAccountDisabledError) {
+            throw new AccountDisabledAuthError();
+          }
+          if (error instanceof AuthInvalidCredentialsError) {
+            throw new InvalidCredentialsAuthError();
+          }
+          throw new DatabaseUnavailableAuthError();
+        }
+      },
     }),
   ],
   callbacks: {
     async signIn({ user, account, profile }) {
       if (!account) {
         return '/login?error=OAuthSignin';
+      }
+
+      if (account.provider === 'credentials') {
+        return true;
       }
 
       const providerResult = OAuthProviderIdSchema.safeParse(account.provider);
@@ -108,7 +168,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
 
       if (account) {
-        const parsedProvider = OAuthProviderIdSchema.safeParse(account.provider);
+        const parsedProvider = AuthProviderIdSchema.safeParse(account.provider);
         if (parsedProvider.success) {
           token.provider = parsedProvider.data;
         }

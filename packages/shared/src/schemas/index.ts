@@ -56,7 +56,46 @@ export const PaginationQuerySchema = z.object({
   order: z.enum(['asc', 'desc']).default('desc'),
 });
 
-export const OAuthProviderIdSchema = z.enum(['google', 'facebook']);
+export const OAuthProviderIdSchema = z.enum(['google']);
+export const AuthProviderIdSchema = z.enum(['google', 'credentials']);
+
+export const StrongPasswordSchema = z
+  .string()
+  .min(8, 'Password must be at least 8 characters long')
+  .max(128, 'Password must be at most 128 characters long')
+  .refine((val) => /[a-z]/.test(val), 'Password must contain at least one lowercase letter')
+  .refine((val) => /[A-Z]/.test(val), 'Password must contain at least one uppercase letter')
+  .refine((val) => /[0-9]/.test(val), 'Password must contain at least one number');
+
+export const RegisterWithEmailInputSchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name must be at least 2 characters').max(150),
+  email: z.string().trim().email('Please enter a valid email address').max(320),
+  password: StrongPasswordSchema,
+});
+
+export type RegisterWithEmailInput = z.infer<typeof RegisterWithEmailInputSchema>;
+
+export const LoginWithEmailInputSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address').max(320),
+  password: z.string().min(1, 'Password is required').max(128),
+});
+
+export type LoginWithEmailInput = z.infer<typeof LoginWithEmailInputSchema>;
+
+export const VerifyEmailTokenInputSchema = z.object({
+  token: z
+    .string()
+    .trim()
+    .regex(/^[a-fA-F0-9]{64}$/, 'Invalid verification token format'),
+});
+
+export type VerifyEmailTokenInput = z.infer<typeof VerifyEmailTokenInputSchema>;
+
+export const ResendVerificationInputSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address').max(320),
+});
+
+export type ResendVerificationInput = z.infer<typeof ResendVerificationInputSchema>;
 
 export const OAuthProfileInputSchema = z.object({
   provider: OAuthProviderIdSchema,

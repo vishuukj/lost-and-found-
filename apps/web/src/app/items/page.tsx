@@ -112,7 +112,7 @@ export default async function ItemsPage({ searchParams }: ItemsPageProps) {
         <form
           method="GET"
           action="/items"
-          className="p-5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#191816] shadow-sm space-y-4"
+          className="p-5 rounded-xl border border-stone-200/80 dark:border-stone-800/80 bg-white/85 dark:bg-[#191816]/85 backdrop-blur-md shadow-sm space-y-4"
         >
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-5 relative">
@@ -356,7 +356,7 @@ export default async function ItemsPage({ searchParams }: ItemsPageProps) {
             )}
           </>
         ) : (
-          <div className="p-10 rounded-xl border border-dashed border-stone-300 dark:border-stone-700 bg-white dark:bg-[#191816] text-center space-y-4">
+          <div className="p-10 rounded-xl border border-dashed border-stone-300/90 dark:border-stone-700/90 bg-white/80 dark:bg-[#191816]/80 backdrop-blur-md text-center space-y-4">
             <div className="w-11 h-11 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 flex items-center justify-center mx-auto">
               <Search className="w-5 h-5" />
             </div>

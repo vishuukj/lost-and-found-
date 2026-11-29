@@ -1,18 +1,30 @@
 import { prisma } from '@lost-found/database';
 import {
+  LoginWithEmailInputSchema,
   OAuthProfileInputSchema,
+  RegisterWithEmailInputSchema,
+  ResendVerificationInputSchema,
+  VerifyEmailTokenInputSchema,
   type AuthenticatedUser,
   type OAuthProviderId,
   type UserRole,
 } from '@lost-found/shared';
+import { getAppBaseUrl, sendVerificationEmail } from '@/lib/email-service';
 import { logger } from '@/lib/logger';
+import {
+  generateVerificationToken,
+  hashPassword,
+  hashVerificationToken,
+  verifyPassword,
+} from '@/lib/password';
 
-type PrismaOAuthProvider = 'GOOGLE' | 'FACEBOOK';
+type PrismaOAuthProvider = 'GOOGLE';
 
 const PROVIDER_MAP: Record<OAuthProviderId, PrismaOAuthProvider> = {
   google: 'GOOGLE',
-  facebook: 'FACEBOOK',
 };
+
+const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export class AuthAccountDisabledError extends Error {
   constructor() {
@@ -28,6 +40,34 @@ export class AuthAccountLinkingRequiredError extends Error {
   }
 }
 
+export class AuthEmailAlreadyExistsError extends Error {
+  constructor() {
+    super('An account with this email address already exists. Please sign in instead.');
+    this.name = 'AuthEmailAlreadyExistsError';
+  }
+}
+
+export class AuthInvalidCredentialsError extends Error {
+  constructor() {
+    super('Invalid email or password.');
+    this.name = 'AuthInvalidCredentialsError';
+  }
+}
+
+export class AuthEmailNotVerifiedError extends Error {
+  constructor() {
+    super('Please verify your email address before signing in.');
+    this.name = 'AuthEmailNotVerifiedError';
+  }
+}
+
+export class AuthInvalidVerificationTokenError extends Error {
+  constructor() {
+    super('This verification link is invalid or has expired. Please request a new one.');
+    this.name = 'AuthInvalidVerificationTokenError';
+  }
+}
+
 export class AuthPersistenceError extends Error {
   constructor() {
     super('Unable to complete authentication due to a service error.');
@@ -38,6 +78,25 @@ export class AuthPersistenceError extends Error {
 export interface ActiveUserSessionState {
   active: boolean;
   role?: UserRole;
+}
+
+export interface RegisterWithEmailResult {
+  userId: string;
+  email: string;
+  requiresEmailVerification: true;
+  emailDelivered: boolean;
+  devVerificationUrl?: string;
+}
+
+export interface VerifyEmailResult {
+  verified: true;
+  email: string;
+}
+
+export interface ResendVerificationResult {
+  sent: true;
+  emailDelivered: boolean;
+  devVerificationUrl?: string;
 }
 
 async function writeAuditLogSafe(data: {
@@ -54,6 +113,264 @@ async function writeAuditLogSafe(data: {
       userId: data.userId,
       error: auditError,
     });
+  }
+}
+
+async function issueEmailVerificationToken(userId: string): Promise<{
+  rawToken: string;
+  verificationUrl: string;
+}> {
+  const rawToken = generateVerificationToken();
+  const tokenHash = hashVerificationToken(rawToken);
+  const expiresAt = new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS);
+
+  await prisma.emailVerificationToken.create({
+    data: {
+      userId,
+      tokenHash,
+      expiresAt,
+    },
+  });
+
+  const verificationUrl = `${getAppBaseUrl()}/verify-email?token=${rawToken}`;
+  return { rawToken, verificationUrl };
+}
+
+export async function registerWithEmailPassword(
+  rawInput: unknown
+): Promise<RegisterWithEmailResult> {
+  const parsed = RegisterWithEmailInputSchema.parse(rawInput);
+  const normalizedEmail = parsed.email.toLowerCase();
+
+  try {
+    const existingUser = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true },
+    });
+
+    if (existingUser) {
+      throw new AuthEmailAlreadyExistsError();
+    }
+
+    const passwordHash = await hashPassword(parsed.password);
+    const createdUser = await prisma.user.create({
+      data: {
+        email: normalizedEmail,
+        passwordHash,
+        fullName: parsed.fullName,
+        role: 'USER',
+        isEmailVerified: false,
+        emailVerifiedAt: null,
+      },
+    });
+
+    const { verificationUrl } = await issueEmailVerificationToken(createdUser.id);
+    const delivery = await sendVerificationEmail({
+      to: createdUser.email,
+      fullName: createdUser.fullName,
+      verificationUrl,
+    });
+
+    await writeAuditLogSafe({
+      userId: createdUser.id,
+      action: 'USER_EMAIL_REGISTERED',
+      entityType: 'User',
+      entityId: createdUser.id,
+      details: {
+        provider: 'credentials',
+        emailDelivered: delivery.delivered,
+      },
+    });
+
+    const includeDevLink = process.env.NODE_ENV !== 'production' && !delivery.delivered;
+
+    return {
+      userId: createdUser.id,
+      email: createdUser.email,
+      requiresEmailVerification: true,
+      emailDelivered: delivery.delivered,
+      ...(includeDevLink ? { devVerificationUrl: verificationUrl } : {}),
+    };
+  } catch (error: unknown) {
+    if (error instanceof AuthEmailAlreadyExistsError) {
+      throw error;
+    }
+
+    logger.error('Failed to register email/password user', { error });
+    throw new AuthPersistenceError();
+  }
+}
+
+export async function verifyEmailWithToken(rawInput: unknown): Promise<VerifyEmailResult> {
+  const parsed = VerifyEmailTokenInputSchema.parse(rawInput);
+  const tokenHash = hashVerificationToken(parsed.token);
+
+  try {
+    const tokenRecord = await prisma.emailVerificationToken.findUnique({
+      where: { tokenHash },
+      include: {
+        user: true,
+      },
+    });
+
+    if (
+      !tokenRecord ||
+      tokenRecord.usedAt !== null ||
+      tokenRecord.expiresAt.getTime() < Date.now() ||
+      tokenRecord.user.deletedAt !== null
+    ) {
+      throw new AuthInvalidVerificationTokenError();
+    }
+
+    const now = new Date();
+    await prisma.emailVerificationToken.update({
+      where: { id: tokenRecord.id },
+      data: { usedAt: now },
+    });
+
+    await prisma.user.update({
+      where: { id: tokenRecord.userId },
+      data: {
+        isEmailVerified: true,
+        emailVerifiedAt: now,
+      },
+    });
+
+    await writeAuditLogSafe({
+      userId: tokenRecord.userId,
+      action: 'USER_EMAIL_VERIFIED',
+      entityType: 'User',
+      entityId: tokenRecord.userId,
+    });
+
+    return {
+      verified: true,
+      email: tokenRecord.user.email,
+    };
+  } catch (error: unknown) {
+    if (error instanceof AuthInvalidVerificationTokenError) {
+      throw error;
+    }
+
+    logger.error('Failed to verify email token', { error });
+    throw new AuthPersistenceError();
+  }
+}
+
+export async function resendVerificationEmail(
+  rawInput: unknown
+): Promise<ResendVerificationResult> {
+  const parsed = ResendVerificationInputSchema.parse(rawInput);
+  const normalizedEmail = parsed.email.toLowerCase();
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        isEmailVerified: true,
+        deletedAt: true,
+      },
+    });
+
+    // Anti-enumeration: always return a neutral success response when user is missing,
+    // disabled, or already verified.
+    if (!user || user.deletedAt || user.isEmailVerified) {
+      return { sent: true, emailDelivered: false };
+    }
+
+    const { verificationUrl } = await issueEmailVerificationToken(user.id);
+    const delivery = await sendVerificationEmail({
+      to: user.email,
+      fullName: user.fullName,
+      verificationUrl,
+    });
+
+    await writeAuditLogSafe({
+      userId: user.id,
+      action: 'USER_VERIFICATION_RESENT',
+      entityType: 'User',
+      entityId: user.id,
+      details: { emailDelivered: delivery.delivered },
+    });
+
+    const includeDevLink = process.env.NODE_ENV !== 'production' && !delivery.delivered;
+
+    return {
+      sent: true,
+      emailDelivered: delivery.delivered,
+      ...(includeDevLink ? { devVerificationUrl: verificationUrl } : {}),
+    };
+  } catch (error: unknown) {
+    logger.error('Failed to resend verification email', { error });
+    throw new AuthPersistenceError();
+  }
+}
+
+export async function authenticateWithEmailPassword(
+  rawInput: unknown
+): Promise<AuthenticatedUser> {
+  const parsed = LoginWithEmailInputSchema.parse(rawInput);
+  const normalizedEmail = parsed.email.toLowerCase();
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    if (!user || !user.passwordHash) {
+      throw new AuthInvalidCredentialsError();
+    }
+
+    if (user.deletedAt) {
+      throw new AuthAccountDisabledError();
+    }
+
+    const passwordMatches = await verifyPassword(parsed.password, user.passwordHash);
+    if (!passwordMatches) {
+      await writeAuditLogSafe({
+        userId: user.id,
+        action: 'USER_LOGIN_FAILED',
+        entityType: 'User',
+        entityId: user.id,
+        details: { provider: 'credentials' },
+      });
+      throw new AuthInvalidCredentialsError();
+    }
+
+    if (!user.isEmailVerified) {
+      throw new AuthEmailNotVerifiedError();
+    }
+
+    await writeAuditLogSafe({
+      userId: user.id,
+      action: 'USER_CREDENTIALS_LOGIN',
+      entityType: 'User',
+      entityId: user.id,
+      details: { provider: 'credentials' },
+    });
+
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      role: user.role as UserRole,
+      avatarUrl: user.avatarUrl,
+      provider: 'credentials',
+    };
+  } catch (error: unknown) {
+    if (
+      error instanceof AuthInvalidCredentialsError ||
+      error instanceof AuthAccountDisabledError ||
+      error instanceof AuthEmailNotVerifiedError
+    ) {
+      throw error;
+    }
+
+    logger.error('Failed to authenticate email/password user', { error });
+    throw new AuthPersistenceError();
   }
 }
 
@@ -81,7 +398,6 @@ export async function syncOAuthUser(rawInput: unknown): Promise<AuthenticatedUse
       }
 
       // DPDP & security data minimization: do not persist plaintext OAuth tokens.
-      // Sequential writes ensure compatibility with both standalone MongoDB and Replica Sets/Atlas.
       await prisma.oAuthAccount.update({
         where: { id: existingOAuthAccount.id },
         data: {

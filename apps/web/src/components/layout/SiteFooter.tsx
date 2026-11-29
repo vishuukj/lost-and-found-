@@ -13,7 +13,7 @@ export function SiteFooter() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="mt-auto border-t border-stone-200 dark:border-stone-800 bg-stone-900 text-stone-300">
+    <footer className="mt-auto border-t border-stone-200/80 dark:border-stone-800 bg-stone-900/90 backdrop-blur-md text-stone-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-10 border-b border-stone-800">
           {/* Brand & Mission Column */}

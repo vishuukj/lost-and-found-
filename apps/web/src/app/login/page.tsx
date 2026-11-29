@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { AlertCircle, ArrowLeft, CheckCircle2, Compass, Lock, LogOut } from 'lucide-react';
 import { auth } from '@/auth';
 import { getOAuthProviderStatuses } from '@/lib/auth-providers';
+import { EmailPasswordAuthForm } from '@/components/auth/EmailPasswordAuthForm';
 import { OAuthSignInButtons } from '@/components/auth/OAuthSignInButtons';
 import { signOutUser } from '@/app/login/actions';
 import { SiteHeader } from '@/components/layout/SiteHeader';
@@ -15,39 +16,31 @@ interface LoginPageProps {
     error?: string;
     provider?: string;
     callbackUrl?: string;
+    verified?: string;
   }>;
 }
 
-function getAuthErrorMessage(error?: string, provider?: string): string | null {
+function getAuthErrorMessage(error?: string): string | null {
   if (!error) {
     return null;
   }
 
-  const providerLabel =
-    provider === 'google' ? 'Google' : provider === 'facebook' ? 'Facebook' : 'OAuth';
-
   switch (error) {
     case 'ProviderNotConfigured':
-      return `${providerLabel} authentication is not configured yet. Add ${
-        provider === 'google'
-          ? 'AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET'
-          : provider === 'facebook'
-            ? 'AUTH_FACEBOOK_ID and AUTH_FACEBOOK_SECRET'
-            : 'your OAuth provider credentials'
-      } in .env and restart the server.`;
+      return 'Google authentication is not configured yet. Add AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET in your environment variables and restart the server.';
     case 'AccountDisabled':
       return 'This account has been deactivated. Contact support if you believe this is an error.';
     case 'EmailRequired':
-      return 'Your OAuth provider did not share an email address. Please grant email permission to sign in.';
+      return 'Google did not share an email address. Please grant email permission to sign in.';
     case 'DatabaseUnavailable':
       return 'Unable to reach MongoDB to complete sign-in. Ensure MongoDB is running and DATABASE_URL is configured.';
     case 'AccessDenied':
       return 'Sign-in was cancelled or access was denied.';
     case 'OAuthAccountNotLinked':
-      return 'This email is already associated with another sign-in method.';
+      return 'This email is already associated with another sign-in method. Verify your email or sign in with your existing method.';
     case 'OAuthCallbackError':
     case 'OAuthSignin':
-      return 'We could not verify your sign-in with the provider. Please check your OAuth redirect URI and try again.';
+      return 'We could not verify your sign-in with Google. Please check your OAuth redirect URI and try again.';
     case 'Configuration':
       return 'Authentication provider configuration is invalid. Please verify your OAuth environment variables.';
     default:
@@ -62,7 +55,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     Promise.resolve(getOAuthProviderStatuses()),
   ]);
 
-  const errorMessage = getAuthErrorMessage(params.error, params.provider);
+  const errorMessage = getAuthErrorMessage(params.error);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -88,13 +81,25 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                   Sign in to your account
                 </h1>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
-                  File verified reports, manage listings, and track recoveries.
+                  Use verified email &amp; password or Google to report and recover items.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="p-6 sm:p-7 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#191816] shadow-sm space-y-6">
+          <div className="p-6 sm:p-7 rounded-xl border border-stone-200/80 dark:border-stone-800/80 bg-white/85 dark:bg-[#191816]/85 backdrop-blur-md shadow-sm space-y-5">
+            {params.verified === '1' && (
+              <div
+                role="status"
+                className="flex items-start gap-2.5 p-3.5 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200 text-xs"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-teal-700 dark:text-teal-400" />
+                <p>
+                  <strong>Email verified!</strong> You can now sign in with your email and password.
+                </p>
+              </div>
+            )}
+
             {errorMessage && (
               <div
                 role="alert"
@@ -139,7 +144,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                     </span>
                     {session.user.provider && (
                       <span className="px-2.5 py-0.5 rounded text-[11px] font-semibold capitalize bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
-                        via {session.user.provider}
+                        via {session.user.provider === 'credentials' ? 'email' : session.user.provider}
                       </span>
                     )}
                   </div>
@@ -165,14 +170,23 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               </div>
             ) : (
               <>
+                <EmailPasswordAuthForm callbackUrl={params.callbackUrl} />
+
+                <div className="relative flex items-center py-1">
+                  <div className="flex-grow border-t border-stone-200 dark:border-stone-800" />
+                  <span className="mx-3 text-[11px] font-medium uppercase tracking-wider text-stone-400">
+                    or continue with
+                  </span>
+                  <div className="flex-grow border-t border-stone-200 dark:border-stone-800" />
+                </div>
+
                 <OAuthSignInButtons providers={providers} callbackUrl={params.callbackUrl} />
 
                 <div className="pt-4 border-t border-stone-200 dark:border-stone-800 flex items-start gap-2.5 text-xs text-stone-500 dark:text-stone-400">
                   <Lock className="w-4 h-4 shrink-0 text-teal-700 dark:text-teal-400 mt-0.5" />
                   <p className="leading-relaxed">
-                    Privacy-first sign-in aligned with India&apos;s DPDP Act. We only access your
-                    name, verified email, and profile photo—we never store OAuth access tokens or
-                    read your contacts.
+                    Privacy-first sign-in aligned with India&apos;s DPDP Act. Passwords are salted
+                    and scrypt-hashed; OAuth access tokens are never stored.
                   </p>
                 </div>
               </>

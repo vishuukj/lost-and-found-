@@ -8,10 +8,14 @@ import {
   ItemSearchQuerySchema,
   LivenessCheckResponseSchema,
   LocationSchema,
+  LoginWithEmailInputSchema,
   OAuthProfileInputSchema,
   OAuthProviderIdSchema,
   PaginationQuerySchema,
+  RegisterWithEmailInputSchema,
+  ResendVerificationInputSchema,
   UpdateItemInputSchema,
+  VerifyEmailTokenInputSchema,
 } from '../schemas';
 import { INDIAN_STATES_AND_UTS } from '../constants';
 
@@ -72,9 +76,9 @@ describe('Shared Package Schemas & Constants', () => {
     expect(INDIAN_STATES_AND_UTS).toContain('Maharashtra');
   });
 
-  it('validates supported OAuth providers (google and facebook)', () => {
+  it('validates supported OAuth providers (google only, rejects facebook)', () => {
     expect(OAuthProviderIdSchema.safeParse('google').success).toBe(true);
-    expect(OAuthProviderIdSchema.safeParse('facebook').success).toBe(true);
+    expect(OAuthProviderIdSchema.safeParse('facebook').success).toBe(false);
     expect(OAuthProviderIdSchema.safeParse('github').success).toBe(false);
   });
 
@@ -92,12 +96,49 @@ describe('Shared Package Schemas & Constants', () => {
 
   it('rejects an OAuth profile payload with invalid email or empty providerAccountId', () => {
     const parsed = OAuthProfileInputSchema.safeParse({
-      provider: 'facebook',
+      provider: 'google',
       providerAccountId: '',
       email: 'not-an-email',
       fullName: 'Priya Verma',
     });
     expect(parsed.success).toBe(false);
+  });
+
+  it('validates email/password registration, login, and verification token schemas', () => {
+    expect(
+      RegisterWithEmailInputSchema.safeParse({
+        fullName: 'Aarav Sharma',
+        email: 'aarav@example.com',
+        password: 'StrongPassword1',
+      }).success
+    ).toBe(true);
+
+    // Rejects weak passwords
+    expect(
+      RegisterWithEmailInputSchema.safeParse({
+        fullName: 'Aarav Sharma',
+        email: 'aarav@example.com',
+        password: 'weak',
+      }).success
+    ).toBe(false);
+
+    expect(
+      LoginWithEmailInputSchema.safeParse({
+        email: 'aarav@example.com',
+        password: 'StrongPassword1',
+      }).success
+    ).toBe(true);
+
+    expect(
+      VerifyEmailTokenInputSchema.safeParse({
+        token: 'a'.repeat(64),
+      }).success
+    ).toBe(true);
+    expect(VerifyEmailTokenInputSchema.safeParse({ token: 'short-token' }).success).toBe(false);
+
+    expect(
+      ResendVerificationInputSchema.safeParse({ email: 'aarav@example.com' }).success
+    ).toBe(true);
   });
 
   it('validates PaginationQuerySchema with dateLostOrFound sort field', () => {

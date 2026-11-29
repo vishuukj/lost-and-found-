@@ -24,7 +24,7 @@ export default async function HomePage() {
 
       <main className="flex-1">
         {/* Hero Band — Utility-First, Left-Aligned Editorial Layout */}
-        <section className="border-b border-stone-200 dark:border-stone-800 bg-white dark:bg-[#171614]">
+        <section className="border-b border-stone-200/80 dark:border-stone-800/80 bg-white/50 dark:bg-[#171614]/50 backdrop-blur-[2px]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
               <div className="lg:col-span-7 space-y-6">
@@ -47,7 +47,7 @@ export default async function HomePage() {
                 <form
                   action="/items"
                   method="GET"
-                  className="p-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-[#faf9f6] dark:bg-[#121210] shadow-sm flex flex-col sm:flex-row gap-2"
+                  className="p-2 rounded-xl border border-stone-300/90 dark:border-stone-700/90 bg-[#faf9f6]/85 dark:bg-[#121210]/85 backdrop-blur-md shadow-sm flex flex-col sm:flex-row gap-2"
                 >
                   <div className="relative flex-1">
                     <label htmlFor="hero-search" className="sr-only">
@@ -115,7 +115,7 @@ export default async function HomePage() {
               </div>
 
               {/* Right Column — Verification Standard Card */}
-              <div className="lg:col-span-5 rounded-xl border border-stone-200 dark:border-stone-800 bg-[#faf9f6] dark:bg-[#121210] p-6 space-y-5">
+              <div className="lg:col-span-5 rounded-xl border border-stone-200/80 dark:border-stone-800/80 bg-[#faf9f6]/85 dark:bg-[#121210]/85 backdrop-blur-md p-6 space-y-5 shadow-sm">
                 <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-3.5">
                   <span className="text-xs font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300">
                     How Verified Recovery Works
@@ -202,7 +202,7 @@ export default async function HomePage() {
               <Link
                 key={category.id}
                 href={`/items?category=${category.id}`}
-                className="group p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#191816] hover:border-brand-900/50 dark:hover:border-stone-500 transition-colors flex flex-col justify-between"
+                className="group p-4 rounded-xl border border-stone-200/80 dark:border-stone-800/80 bg-white/80 dark:bg-[#191816]/80 backdrop-blur-sm hover:bg-white/95 dark:hover:bg-[#191816]/95 hover:border-brand-900/50 dark:hover:border-stone-500 transition-all flex flex-col justify-between shadow-sm"
               >
                 <span className="text-sm font-semibold text-stone-900 dark:text-stone-100 group-hover:text-brand-900 dark:group-hover:text-white">
                   {category.name}
@@ -216,7 +216,7 @@ export default async function HomePage() {
         </section>
 
         {/* Platform Pillars Band */}
-        <section className="border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-[#171614]">
+        <section className="border-t border-stone-200/80 dark:border-stone-800/80 bg-white/55 dark:bg-[#171614]/55 backdrop-blur-sm">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="space-y-2">
@@ -253,7 +253,7 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="mt-10 p-5 rounded-xl border border-stone-200 dark:border-stone-800 bg-[#faf9f6] dark:bg-[#121210] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="mt-10 p-5 rounded-xl border border-stone-200/80 dark:border-stone-800/80 bg-[#faf9f6]/85 dark:bg-[#121210]/85 backdrop-blur-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
               <div className="flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
                 <div className="text-xs">

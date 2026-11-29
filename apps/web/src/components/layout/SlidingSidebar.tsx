@@ -181,7 +181,7 @@ export function SlidingSidebar({ user }: SlidingSidebarProps) {
             ) : (
               <div className="space-y-2.5">
                 <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-                  Sign in with Google to file verified reports and manage your listings.
+                  Sign in with email or Google to file verified reports and manage your listings.
                 </p>
                 <Link
                   href="/login"

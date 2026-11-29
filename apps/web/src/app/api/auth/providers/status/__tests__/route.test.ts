@@ -11,10 +11,6 @@ describe('OAuth Providers Status Route Handler', () => {
     delete process.env.AUTH_GOOGLE_SECRET;
     delete process.env.GOOGLE_CLIENT_ID;
     delete process.env.GOOGLE_CLIENT_SECRET;
-    delete process.env.AUTH_FACEBOOK_ID;
-    delete process.env.AUTH_FACEBOOK_SECRET;
-    delete process.env.FACEBOOK_CLIENT_ID;
-    delete process.env.FACEBOOK_CLIENT_SECRET;
     delete process.env.RATE_LIMIT_MAX_REQUESTS_PER_MINUTE;
   });
 
@@ -23,11 +19,9 @@ describe('OAuth Providers Status Route Handler', () => {
     defaultRateLimitStore.reset();
   });
 
-  it('returns google and facebook status without leaking secrets', async () => {
+  it('returns Google status only without leaking secrets', async () => {
     process.env.AUTH_GOOGLE_ID = 'google-client-123';
     process.env.AUTH_GOOGLE_SECRET = 'super-secret-google';
-    process.env.AUTH_FACEBOOK_ID = 'fb-client-456';
-    process.env.AUTH_FACEBOOK_SECRET = 'super-secret-facebook';
 
     const request = new Request('http://localhost:3000/api/auth/providers/status', {
       headers: { 'x-forwarded-for': '203.0.113.20' },
@@ -39,17 +33,13 @@ describe('OAuth Providers Status Route Handler', () => {
 
     const body = await response.json();
     expect(body).toEqual({
-      providers: [
-        { id: 'google', name: 'Google', configured: true },
-        { id: 'facebook', name: 'Facebook', configured: true },
-      ],
+      providers: [{ id: 'google', name: 'Google', configured: true }],
     });
 
     const serialized = JSON.stringify(body);
     expect(serialized).not.toContain('super-secret-google');
-    expect(serialized).not.toContain('super-secret-facebook');
     expect(serialized).not.toContain('google-client-123');
-    expect(serialized).not.toContain('fb-client-456');
+    expect(serialized).not.toContain('facebook');
   });
 
   it('returns 429 RATE_LIMITED when client exceeds per-minute quota', async () => {

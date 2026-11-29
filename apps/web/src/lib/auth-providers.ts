@@ -8,7 +8,6 @@ export interface ProviderCredentials {
 
 export interface OAuthProvidersConfig {
   google: ProviderCredentials;
-  facebook: ProviderCredentials;
 }
 
 function normalizeCredential(value: string | undefined): string {
@@ -38,23 +37,11 @@ export function getOAuthProvidersConfig(
     env.AUTH_GOOGLE_SECRET ?? env.GOOGLE_CLIENT_SECRET
   );
 
-  const facebookClientId = normalizeCredential(
-    env.AUTH_FACEBOOK_ID ?? env.FACEBOOK_CLIENT_ID
-  );
-  const facebookClientSecret = normalizeCredential(
-    env.AUTH_FACEBOOK_SECRET ?? env.FACEBOOK_CLIENT_SECRET
-  );
-
   return {
     google: {
       clientId: googleClientId,
       clientSecret: googleClientSecret,
       configured: Boolean(googleClientId && googleClientSecret),
-    },
-    facebook: {
-      clientId: facebookClientId,
-      clientSecret: facebookClientSecret,
-      configured: Boolean(facebookClientId && facebookClientSecret),
     },
   };
 }
@@ -69,11 +56,6 @@ export function getOAuthProviderStatuses(
       id: 'google',
       name: 'Google',
       configured: config.google.configured,
-    },
-    {
-      id: 'facebook',
-      name: 'Facebook',
-      configured: config.facebook.configured,
     },
   ];
 }

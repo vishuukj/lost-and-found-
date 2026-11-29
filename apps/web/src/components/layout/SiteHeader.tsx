@@ -16,7 +16,7 @@ export async function SiteHeader() {
     : null;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-stone-200 dark:border-stone-800 bg-[#faf9f6]/95 dark:bg-[#121210]/95 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-stone-200/80 dark:border-stone-800/80 bg-[#faf9f6]/80 dark:bg-[#121210]/80 backdrop-blur-md">
       {/* Subtle 2px heritage top accent bar */}
       <div className="h-0.5 w-full bg-gradient-to-r from-clay-600 via-brand-900 to-teal-700" />
 

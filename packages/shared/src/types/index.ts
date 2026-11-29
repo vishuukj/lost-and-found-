@@ -1,6 +1,7 @@
 export type UserRole = 'USER' | 'INSTITUTION_STAFF' | 'INSTITUTION_ADMIN' | 'PLATFORM_ADMIN';
 
-export type OAuthProviderId = 'google' | 'facebook';
+export type OAuthProviderId = 'google';
+export type AuthProviderId = OAuthProviderId | 'credentials';
 
 export interface OAuthProviderStatus {
   id: OAuthProviderId;
@@ -14,7 +15,7 @@ export interface AuthenticatedUser {
   fullName: string;
   role: UserRole;
   avatarUrl?: string | null;
-  provider?: OAuthProviderId;
+  provider?: AuthProviderId;
 }
 
 export type ItemType = 'LOST' | 'FOUND';

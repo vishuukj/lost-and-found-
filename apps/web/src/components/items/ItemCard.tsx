@@ -53,7 +53,7 @@ export function ItemCard({ item }: ItemCardProps) {
   return (
     <Link
       href={`/items/${item.id}`}
-      className="group flex flex-col justify-between p-5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#191816] hover:border-brand-900/50 dark:hover:border-stone-600 shadow-sm transition-all"
+      className="group flex flex-col justify-between p-5 rounded-xl border border-stone-200/80 dark:border-stone-800/80 bg-white/85 dark:bg-[#191816]/85 backdrop-blur-sm hover:bg-white/95 dark:hover:bg-[#191816]/95 hover:border-brand-900/50 dark:hover:border-stone-600 shadow-sm transition-all"
     >
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">

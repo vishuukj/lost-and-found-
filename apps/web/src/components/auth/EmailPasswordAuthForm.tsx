@@ -1,22 +1,34 @@
 'use client';
 
-import { useActionState, useState, type FormEvent } from 'react';
+import { useActionState, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, Loader2, Mail, MailCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, Mail, MailCheck, Sparkles } from 'lucide-react';
 import { signInWithEmailPassword, type CredentialsLoginState } from '@/app/login/actions';
+
+export interface DemoCredentialsHint {
+  email: string;
+  password: string;
+}
 
 interface EmailPasswordAuthFormProps {
   callbackUrl?: string;
+  demoCredentials?: DemoCredentialsHint | null;
 }
 
 const INITIAL_LOGIN_STATE: CredentialsLoginState = {};
 
-export function EmailPasswordAuthForm({ callbackUrl }: EmailPasswordAuthFormProps) {
+export function EmailPasswordAuthForm({
+  callbackUrl,
+  demoCredentials,
+}: EmailPasswordAuthFormProps) {
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
   const [loginState, loginFormAction, isLoggingIn] = useActionState(
     signInWithEmailPassword,
     INITIAL_LOGIN_STATE
   );
+  const signInFormRef = useRef<HTMLFormElement | null>(null);
+  const signInEmailRef = useRef<HTMLInputElement | null>(null);
+  const signInPasswordRef = useRef<HTMLInputElement | null>(null);
 
   // Registration state
   const [fullName, setFullName] = useState('');
@@ -182,8 +194,43 @@ export function EmailPasswordAuthForm({ callbackUrl }: EmailPasswordAuthFormProp
       </div>
 
       {mode === 'signin' ? (
-        <form action={loginFormAction} className="space-y-4">
+        <form ref={signInFormRef} action={loginFormAction} className="space-y-4">
           <input type="hidden" name="callbackUrl" value={callbackUrl ?? ''} />
+
+          {demoCredentials && (
+            <div className="p-3.5 rounded-lg bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/70 text-xs text-stone-800 dark:text-stone-200 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-300">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Quick Demo Login (Local Dev)</span>
+                </span>
+              </div>
+              <div className="font-mono text-[11px] bg-white/80 dark:bg-stone-950/70 rounded px-2.5 py-1.5 border border-amber-200/70 dark:border-amber-900/60 space-y-0.5">
+                <div>
+                  <span className="text-stone-500 dark:text-stone-400">Email:</span>{' '}
+                  <span className="select-all font-semibold">{demoCredentials.email}</span>
+                </div>
+                <div>
+                  <span className="text-stone-500 dark:text-stone-400">Password:</span>{' '}
+                  <span className="select-all font-semibold">{demoCredentials.password}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isLoggingIn}
+                onClick={() => {
+                  if (signInEmailRef.current && signInPasswordRef.current) {
+                    signInEmailRef.current.value = demoCredentials.email;
+                    signInPasswordRef.current.value = demoCredentials.password;
+                    signInFormRef.current?.requestSubmit();
+                  }
+                }}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold bg-amber-700 hover:bg-amber-800 dark:bg-amber-600 dark:hover:bg-amber-500 disabled:opacity-60 text-white transition-colors"
+              >
+                <span>Use Demo Credentials &amp; Sign In</span>
+              </button>
+            </div>
+          )}
 
           {loginState.message && (
             <div
@@ -238,6 +285,7 @@ export function EmailPasswordAuthForm({ callbackUrl }: EmailPasswordAuthFormProp
               Email Address
             </label>
             <input
+              ref={signInEmailRef}
               id="signin-email"
               name="email"
               type="email"
@@ -257,6 +305,7 @@ export function EmailPasswordAuthForm({ callbackUrl }: EmailPasswordAuthFormProp
               Password
             </label>
             <input
+              ref={signInPasswordRef}
               id="signin-password"
               name="password"
               type="password"

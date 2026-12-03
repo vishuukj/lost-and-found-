@@ -29,6 +29,10 @@ const ServerEnvSchema = z.object({
   NEXTAUTH_SECRET: z.string().trim().optional(),
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
   RATE_LIMIT_MAX_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).max(10000).default(60),
+  SECURITY_GATE_ENABLED: z.enum(['true', 'false', '1', '0']).optional(),
+  SECURITY_VERIFICATION_TTL_SECONDS: z.coerce.number().int().min(60).max(604800).default(43200),
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().trim().optional(),
+  TURNSTILE_SECRET_KEY: z.string().trim().optional(),
 });
 
 export interface ValidatedServerEnv {
@@ -37,6 +41,10 @@ export interface ValidatedServerEnv {
   authSecret?: string;
   appUrl?: string;
   rateLimitMaxPerMinute: number;
+  securityGateEnabled?: boolean;
+  securityVerificationTtlSeconds: number;
+  turnstileSiteKey?: string;
+  turnstileSecretKey?: string;
 }
 
 export class EnvValidationError extends Error {
@@ -56,6 +64,10 @@ export function validateServerEnv(
     NEXTAUTH_SECRET: env.NEXTAUTH_SECRET,
     NEXT_PUBLIC_APP_URL: env.NEXT_PUBLIC_APP_URL || undefined,
     RATE_LIMIT_MAX_REQUESTS_PER_MINUTE: env.RATE_LIMIT_MAX_REQUESTS_PER_MINUTE,
+    SECURITY_GATE_ENABLED: env.SECURITY_GATE_ENABLED || undefined,
+    SECURITY_VERIFICATION_TTL_SECONDS: env.SECURITY_VERIFICATION_TTL_SECONDS,
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || undefined,
+    TURNSTILE_SECRET_KEY: env.TURNSTILE_SECRET_KEY || undefined,
   });
 
   if (!parsed.success) {
@@ -88,11 +100,26 @@ export function validateServerEnv(
     }
   }
 
+  const turnstileSiteKey = isPlaceholderSecret(parsed.data.NEXT_PUBLIC_TURNSTILE_SITE_KEY)
+    ? undefined
+    : parsed.data.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
+  const turnstileSecretKey = isPlaceholderSecret(parsed.data.TURNSTILE_SECRET_KEY)
+    ? undefined
+    : parsed.data.TURNSTILE_SECRET_KEY?.trim();
+  const securityGateEnabled =
+    parsed.data.SECURITY_GATE_ENABLED === undefined
+      ? undefined
+      : parsed.data.SECURITY_GATE_ENABLED === 'true' || parsed.data.SECURITY_GATE_ENABLED === '1';
+
   return {
     nodeEnv: parsed.data.NODE_ENV,
     databaseUrl: parsed.data.DATABASE_URL,
     authSecret,
     appUrl: parsed.data.NEXT_PUBLIC_APP_URL,
     rateLimitMaxPerMinute: parsed.data.RATE_LIMIT_MAX_REQUESTS_PER_MINUTE,
+    securityGateEnabled,
+    securityVerificationTtlSeconds: parsed.data.SECURITY_VERIFICATION_TTL_SECONDS,
+    turnstileSiteKey,
+    turnstileSecretKey,
   };
 }

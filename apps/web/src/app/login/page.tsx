@@ -3,6 +3,11 @@ import Image from 'next/image';
 import { AlertCircle, ArrowLeft, CheckCircle2, Compass, Lock, LogOut } from 'lucide-react';
 import { auth } from '@/auth';
 import { getOAuthProviderStatuses } from '@/lib/auth-providers';
+import {
+  DEMO_ACCOUNT_EMAIL,
+  DEMO_ACCOUNT_PASSWORD,
+  isDevDemoEnabled,
+} from '@/lib/dev-demo';
 import { EmailPasswordAuthForm } from '@/components/auth/EmailPasswordAuthForm';
 import { OAuthSignInButtons } from '@/components/auth/OAuthSignInButtons';
 import { signOutUser } from '@/app/login/actions';
@@ -56,6 +61,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   ]);
 
   const hasConfiguredOAuth = providers.some((p) => p.configured);
+  const demoCredentials = isDevDemoEnabled()
+    ? { email: DEMO_ACCOUNT_EMAIL, password: DEMO_ACCOUNT_PASSWORD }
+    : null;
   const errorMessage =
     params.error === 'ProviderNotConfigured' && !hasConfiguredOAuth
       ? null
@@ -174,7 +182,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               </div>
             ) : (
               <>
-                <EmailPasswordAuthForm callbackUrl={params.callbackUrl} />
+                <EmailPasswordAuthForm
+                  callbackUrl={params.callbackUrl}
+                  demoCredentials={demoCredentials}
+                />
 
                 {hasConfiguredOAuth && (
                   <>

@@ -14,6 +14,7 @@ import {
   type PublicItemSummary,
   type UserRole,
 } from '@lost-found/shared';
+import { devDemoItemStore, isDevDemoEnabled } from '@/lib/dev-demo';
 import { logger } from '@/lib/logger';
 
 export interface ItemActor {
@@ -341,6 +342,14 @@ export async function createItem(
       throw error;
     }
 
+    if (isDevDemoEnabled() && !parsed.institutionId) {
+      logger.warn('MongoDB unreachable in development; saving item to local dev demo store', {
+        userId: actor.id,
+        error,
+      });
+      return devDemoItemStore.create(actor, parsed, referenceNumber);
+    }
+
     logger.error('Failed to create lost/found item', {
       userId: actor.id,
       institutionId: parsed.institutionId ?? null,
@@ -445,6 +454,13 @@ export async function searchPublicItems(rawQuery: unknown): Promise<PaginatedIte
       },
     };
   } catch (error: unknown) {
+    if (isDevDemoEnabled() && !query.institutionId) {
+      logger.warn('MongoDB unreachable in development; serving items from local dev demo store', {
+        error,
+      });
+      return devDemoItemStore.search(query);
+    }
+
     logger.error('Failed to search public items', { error });
     throw new ItemServiceError('Unable to load items right now.');
   }
@@ -477,7 +493,21 @@ export async function getPublicItemById(
     return toPublicItemDetail(row, canManage);
   } catch (error: unknown) {
     if (error instanceof ItemNotFoundError) {
+      if (isDevDemoEnabled()) {
+        const devItem = devDemoItemStore.getById(id, viewer);
+        if (devItem) {
+          return devItem;
+        }
+      }
       throw error;
+    }
+
+    if (isDevDemoEnabled()) {
+      const devItem = devDemoItemStore.getById(id, viewer);
+      if (devItem) {
+        return devItem;
+      }
+      throw new ItemNotFoundError();
     }
 
     logger.error('Failed to fetch item by id', { itemId: id, error });
@@ -551,7 +581,25 @@ export async function updateItem(
 
     return toPublicItemDetail(updated, true);
   } catch (error: unknown) {
-    if (error instanceof ItemNotFoundError || error instanceof ItemForbiddenError) {
+    if (error instanceof ItemForbiddenError) {
+      throw error;
+    }
+
+    if (isDevDemoEnabled()) {
+      const devUpdated = devDemoItemStore.update(id, actor, parsed);
+      if (devUpdated.status === 'ok') {
+        return devUpdated.item;
+      }
+      if (devUpdated.status === 'forbidden') {
+        throw new ItemForbiddenError('You do not have permission to update this item.');
+      }
+      if (error instanceof ItemNotFoundError) {
+        throw error;
+      }
+      throw new ItemNotFoundError();
+    }
+
+    if (error instanceof ItemNotFoundError) {
       throw error;
     }
 
@@ -601,7 +649,25 @@ export async function softDeleteItem(rawId: string, actor: ItemActor): Promise<v
       },
     });
   } catch (error: unknown) {
-    if (error instanceof ItemNotFoundError || error instanceof ItemForbiddenError) {
+    if (error instanceof ItemForbiddenError) {
+      throw error;
+    }
+
+    if (isDevDemoEnabled()) {
+      const devDeleted = devDemoItemStore.softDelete(id, actor);
+      if (devDeleted === 'ok') {
+        return;
+      }
+      if (devDeleted === 'forbidden') {
+        throw new ItemForbiddenError('You do not have permission to delete this item.');
+      }
+      if (error instanceof ItemNotFoundError) {
+        throw error;
+      }
+      throw new ItemNotFoundError();
+    }
+
+    if (error instanceof ItemNotFoundError) {
       throw error;
     }
 

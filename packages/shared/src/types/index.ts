@@ -59,6 +59,12 @@ export interface ApiErrorResponse {
   };
 }
 
+export interface SecurityVerificationResponse {
+  verified: true;
+  redirectTo: string;
+  expiresAt: string;
+}
+
 export interface HealthCheckResponse {
   status: 'healthy' | 'degraded' | 'unhealthy';
   version: string;

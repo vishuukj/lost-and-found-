@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -87,6 +88,16 @@ const DEFAULT_CATEGORIES = [
   },
 ];
 
+function hashScryptPassword(plainPassword) {
+  const salt = crypto.randomBytes(16);
+  const derivedKey = crypto.scryptSync(plainPassword, salt, 64, {
+    N: 16384,
+    r: 8,
+    p: 1,
+  });
+  return `scrypt$${salt.toString('hex')}$${derivedKey.toString('hex')}`;
+}
+
 async function main() {
   for (const category of DEFAULT_CATEGORIES) {
     await prisma.category.upsert({
@@ -108,6 +119,29 @@ async function main() {
   }
 
   console.info(`Seeded ${DEFAULT_CATEGORIES.length} item categories successfully.`);
+
+  if (process.env.NODE_ENV !== 'production') {
+    const demoEmail = 'demo@lostfoundindia.org';
+    const demoPasswordHash = hashScryptPassword('DemoPass123');
+    await prisma.user.upsert({
+      where: { email: demoEmail },
+      update: {
+        passwordHash: demoPasswordHash,
+        isEmailVerified: true,
+        emailVerifiedAt: new Date(),
+        deletedAt: null,
+      },
+      create: {
+        email: demoEmail,
+        passwordHash: demoPasswordHash,
+        fullName: 'Aarav Verma (Demo)',
+        role: 'USER',
+        isEmailVerified: true,
+        emailVerifiedAt: new Date(),
+      },
+    });
+    console.info(`Seeded verified demo account: ${demoEmail} / DemoPass123`);
+  }
 }
 
 main()

@@ -10,6 +10,13 @@ import {
   type UserRole,
 } from '@lost-found/shared';
 import { getAppBaseUrl, sendVerificationEmail } from '@/lib/email-service';
+import {
+  DEMO_ACCOUNT_EMAIL,
+  DEMO_ACCOUNT_FULL_NAME,
+  DEMO_ACCOUNT_USER_ID,
+  isDevDemoEnabled,
+  matchesDemoCredentials,
+} from '@/lib/dev-demo';
 import { logger } from '@/lib/logger';
 import {
   generateVerificationToken,
@@ -317,6 +324,57 @@ export async function authenticateWithEmailPassword(
   const parsed = LoginWithEmailInputSchema.parse(rawInput);
   const normalizedEmail = parsed.email.toLowerCase();
 
+  if (isDevDemoEnabled() && matchesDemoCredentials(normalizedEmail, parsed.password)) {
+    try {
+      const passwordHash = await hashPassword(parsed.password);
+      const demoUser = await prisma.user.upsert({
+        where: { email: DEMO_ACCOUNT_EMAIL },
+        update: {
+          isEmailVerified: true,
+          emailVerifiedAt: new Date(),
+          deletedAt: null,
+        },
+        create: {
+          email: DEMO_ACCOUNT_EMAIL,
+          passwordHash,
+          fullName: DEMO_ACCOUNT_FULL_NAME,
+          role: 'USER',
+          isEmailVerified: true,
+          emailVerifiedAt: new Date(),
+        },
+      });
+
+      await writeAuditLogSafe({
+        userId: demoUser.id,
+        action: 'USER_DEMO_LOGIN',
+        entityType: 'User',
+        entityId: demoUser.id,
+        details: { provider: 'credentials', demo: true },
+      });
+
+      return {
+        id: demoUser.id,
+        email: demoUser.email,
+        fullName: demoUser.fullName,
+        role: demoUser.role as UserRole,
+        avatarUrl: demoUser.avatarUrl,
+        provider: 'credentials',
+      };
+    } catch (demoDbError: unknown) {
+      logger.warn('MongoDB unreachable in development; activating local demo session', {
+        error: demoDbError,
+      });
+      return {
+        id: DEMO_ACCOUNT_USER_ID,
+        email: DEMO_ACCOUNT_EMAIL,
+        fullName: DEMO_ACCOUNT_FULL_NAME,
+        role: 'USER',
+        avatarUrl: null,
+        provider: 'credentials',
+      };
+    }
+  }
+
   try {
     const user = await prisma.user.findUnique({
       where: { email: normalizedEmail },
@@ -582,6 +640,10 @@ export async function getActiveUserSessionState(
 ): Promise<ActiveUserSessionState | null> {
   if (!userId) {
     return { active: false };
+  }
+
+  if (isDevDemoEnabled() && userId === DEMO_ACCOUNT_USER_ID) {
+    return { active: true, role: 'USER' };
   }
 
   try {

@@ -16,6 +16,7 @@ import {
   ResendVerificationInputSchema,
   UpdateItemInputSchema,
   VerifyEmailTokenInputSchema,
+  VerifySecurityChallengeInputSchema,
 } from '../schemas';
 import { INDIAN_STATES_AND_UTS } from '../constants';
 
@@ -247,5 +248,16 @@ describe('Shared Package Schemas & Constants', () => {
     expect(ItemIdParamSchema.safeParse({ id: '6740a1b2c3d4e5f60718293a' }).success).toBe(true);
     expect(EntityIdSchema.safeParse('11111111-1111-4111-8111-111111111111').success).toBe(false);
     expect(EntityIdSchema.safeParse('not-an-object-id').success).toBe(false);
+  });
+
+  it('validates VerifySecurityChallengeInputSchema and rejects empty tokens', () => {
+    expect(
+      VerifySecurityChallengeInputSchema.safeParse({
+        token: '0.turnstile-token-abc123',
+        returnTo: '/items?type=LOST',
+      }).success
+    ).toBe(true);
+    expect(VerifySecurityChallengeInputSchema.safeParse({ token: '   ' }).success).toBe(false);
+    expect(VerifySecurityChallengeInputSchema.safeParse({}).success).toBe(false);
   });
 });

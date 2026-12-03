@@ -97,6 +97,17 @@ export const ResendVerificationInputSchema = z.object({
 
 export type ResendVerificationInput = z.infer<typeof ResendVerificationInputSchema>;
 
+export const VerifySecurityChallengeInputSchema = z.object({
+  token: z
+    .string()
+    .trim()
+    .min(1, 'Security verification token is required')
+    .max(4096, 'Security verification token is too long'),
+  returnTo: z.string().trim().max(2048).optional(),
+});
+
+export type VerifySecurityChallengeInput = z.infer<typeof VerifySecurityChallengeInputSchema>;
+
 export const OAuthProfileInputSchema = z.object({
   provider: OAuthProviderIdSchema,
   providerAccountId: z.string().trim().min(1).max(255),
